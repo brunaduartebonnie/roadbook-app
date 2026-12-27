@@ -255,6 +255,21 @@ PRONTO!</div>
       <button class="btn btn-outline" onclick="location.href='/onboarding?preview'" style="margin-top:8px;">Reiniciar preview</button>
     </div>
 
+    <!-- STEP 4: Band member — join code or start without a band -->
+    <div class="ob-step" id="step-4">
+      <div class="ob-step-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="15" rx="8" ry="3.5"/><path d="M4 15v4c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5v-4"/><path d="M8 5.5L5.5 12M16 5.5L18.5 12"/><circle cx="8" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="16" cy="5" r="1.5" fill="currentColor" stroke="none"/></svg>
+      </div>
+      <div class="ob-title" data-i18n="ob.band.title">TENS CÓDIGO
+DE BANDA?</div>
+      <p class="ob-sub" data-i18n="ob.band.sub">Pede o código de 6 letras ao teu tour manager para entrares direto na tua banda.</p>
+      <div class="input-group">
+        <label class="input-label" data-i18n="ob.band.label">Código de banda</label>
+        <input type="text" class="input" id="band-code" maxlength="6" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()" style="text-align:center;font-family:var(--font-display);font-size:30px;letter-spacing:8px;">
+      </div>
+      <button class="btn btn-ghost" onclick="skipBand()" style="margin-top:18px;" data-i18n="ob.band.skip">Começar sem banda</button>
+    </div>
+
   </div><!-- /ob-wrap -->
 
   <!-- Action buttons (outside scrollable area) -->
@@ -348,9 +363,10 @@ PRONTO!</div>
 
     /* ── Steps ── */
     function updateDots() {
+      const dotStep = currentStep === 4 ? 1 : currentStep;
       [0,1,2].forEach(i => {
         const d = document.getElementById('dot-' + i);
-        d.className = 'step-dot ' + (i < currentStep ? 'done' : i === currentStep ? 'active' : '');
+        d.className = 'step-dot ' + (i < dotStep ? 'done' : i === dotStep ? 'active' : '');
       });
       const isDone = currentStep === 3;
       document.getElementById('ob-skip-btn').style.display = currentStep === 2 ? 'block' : 'none';
@@ -361,7 +377,7 @@ PRONTO!</div>
 
     window.prevStep = function() {
       hideError();
-      goToStep(currentStep - 1);
+      goToStep(currentStep === 4 ? 0 : currentStep - 1);
     };
 
     function goToStep(n) {
@@ -382,6 +398,7 @@ PRONTO!</div>
       hideError();
       if (currentStep === 0) {
         if (!accountType) { showError('Escolhe uma opção para continuar.'); return; }
+        if (accountType === 'band') { goToStep(4); return; }
         if (accountType === 'guest') {
           if (PREVIEW) { goToStep(3); return; }
           window.location.href = '/app';
@@ -417,10 +434,41 @@ PRONTO!</div>
 
       if (currentStep === 2) {
         await createAccountAndBand();
+        return;
+      }
+
+      if (currentStep === 4) {
+        await redeemBandCode();
       }
     };
 
+    async function redeemBandCode() {
+      const code = document.getElementById('band-code').value.trim().toUpperCase();
+      if (code.length < 6) { showError(t('ob.band.invalid')); return; }
+      if (PREVIEW) { goToStep(3); return; }
+      setBtnLoading(true);
+      try {
+        const { data: jc } = await supabase.from('join_codes').select('*')
+          .eq('code', code).is('used_at', null).gte('expires_at', new Date().toISOString()).maybeSingle();
+        if (!jc) { setBtnLoading(false); showError(t('ob.band.invalid')); return; }
+        const updates = { role: jc.role };
+        if (jc.event_id) updates.guest_event_id = jc.event_id;
+        await supabase.from('profiles').update(updates).eq('id', currentUser.id);
+        await supabase.from('user_artists').upsert({ user_id: currentUser.id, artist_id: jc.artist_id });
+        await supabase.from('join_codes').update({ used_at: new Date().toISOString(), used_by: currentUser.id }).eq('id', jc.id);
+        window.location.href = '/app?band=' + jc.artist_id;
+      } catch (err) {
+        setBtnLoading(false);
+        showError(t('common.error') + ' ' + (err.message || err));
+      }
+    }
+
     window.skipBand = async function() {
+      if (accountType === 'band') {
+        if (PREVIEW) { goToStep(3); return; }
+        window.location.href = '/app';
+        return;
+      }
       await createAccountOnly();
     };
 
