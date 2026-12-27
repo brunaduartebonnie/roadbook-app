@@ -63,9 +63,10 @@ export async function routeAfterAuth(user) {
     window.location.href = '/admin';
     return;
   }
-  if (profile?.account_id) {
-    window.location.href = '/app';
-  } else {
-    window.location.href = '/onboarding';
-  }
+  if (profile?.account_id) { window.location.href = '/app'; return; }
+  const [ua, ea] = await Promise.all([
+    supabase.from('user_artists').select('artist_id', { count: 'exact', head: true }).eq('user_id', user.id),
+    supabase.from('event_access').select('event_id', { count: 'exact', head: true }).eq('user_id', user.id)
+  ]);
+  window.location.href = ((ua.count || 0) + (ea.count || 0)) > 0 ? '/app' : '/onboarding';
 }

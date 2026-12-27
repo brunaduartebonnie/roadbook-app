@@ -58,7 +58,7 @@
     }
     .type-card-badge svg { width: 24px; height: 24px; }
     .type-card-title { font-family: var(--font-body); font-size: 14px; font-weight: 700; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .type-card-desc  { font-family: var(--font-body); font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .type-card-desc  { font-family: var(--font-body); font-size: 11px; font-weight: 500; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); line-height: 1.55; }
 
     /* Band colors */
     .swatch-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
@@ -137,6 +137,19 @@
       <div class="ob-title" data-i18n="ob.welcome.title">BEM-VINDO</div>
       <p class="ob-sub" data-i18n="ob.welcome.sub">Como vais usar o RoadBook?</p>
       <div class="type-cards">
+        <div class="type-card" id="type-independent" onclick="selectType('independent')">
+          <div class="type-card-badge">
+            <!-- Person -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            </svg>
+          </div>
+          <div>
+            <div class="type-card-title" data-i18n="ob.type.indie.title">Tour Manager / Freelancer</div>
+            <div class="type-card-desc"  data-i18n="ob.type.indie.desc">Sou Tour Manager independente de uma ou várias bandas.</div>
+          </div>
+        </div>
         <div class="type-card" id="type-agency" onclick="selectType('agency')">
           <div class="type-card-badge">
             <!-- Building -->
@@ -149,19 +162,6 @@
           <div>
             <div class="type-card-title" data-i18n="ob.type.agency.title">Agência / Promotor</div>
             <div class="type-card-desc"  data-i18n="ob.type.agency.desc">Faço a gestão de várias bandas e várias equipas.</div>
-          </div>
-        </div>
-        <div class="type-card" id="type-independent" onclick="selectType('independent')">
-          <div class="type-card-badge">
-            <!-- Person -->
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="8" r="4"/>
-              <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
-            </svg>
-          </div>
-          <div>
-            <div class="type-card-title" data-i18n="ob.type.indie.title">Tour Manager / Freelancer</div>
-            <div class="type-card-desc"  data-i18n="ob.type.indie.desc">Sou Tour Manager independente de uma ou várias bandas.</div>
           </div>
         </div>
         <div class="type-card" id="type-band" onclick="selectType('band')">
@@ -178,6 +178,19 @@
           <div>
             <div class="type-card-title" data-i18n="ob.type.band.title">Banda / Crew</div>
             <div class="type-card-desc"  data-i18n="ob.type.band.desc">Sou artista ou membro de uma banda.</div>
+          </div>
+        </div>
+        <div class="type-card" id="type-guest" onclick="selectType('guest')">
+          <div class="type-card-badge">
+            <!-- Ticket -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3z"/>
+              <path d="M14 6v2.5M14 11v2M14 15.5V18"/>
+            </svg>
+          </div>
+          <div>
+            <div class="type-card-title" data-i18n="ob.type.guest.title">Guest</div>
+            <div class="type-card-desc"  data-i18n="ob.type.guest.desc">Sou convidado de uma comitiva ou evento.</div>
           </div>
         </div>
       </div>
@@ -330,6 +343,7 @@ PRONTO!</div>
       document.getElementById('type-agency').classList.toggle('active', type === 'agency');
       document.getElementById('type-independent').classList.toggle('active', type === 'independent');
       document.getElementById('type-band').classList.toggle('active', type === 'band');
+      document.getElementById('type-guest').classList.toggle('active', type === 'guest');
     };
 
     /* ── Steps ── */
@@ -368,6 +382,11 @@ PRONTO!</div>
       hideError();
       if (currentStep === 0) {
         if (!accountType) { showError('Escolhe uma opção para continuar.'); return; }
+        if (accountType === 'guest') {
+          if (PREVIEW) { goToStep(3); return; }
+          window.location.href = '/app';
+          return;
+        }
         const icon  = document.getElementById('step1-icon');
         const title = document.getElementById('step1-title');
         const sub   = document.getElementById('step1-sub');

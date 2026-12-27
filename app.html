@@ -2321,12 +2321,34 @@ async function loadAllData() {
   }
 
   var noData = { data: [] };
-  var artistQ = accountId
-    ? sb.from('artists').select('*').eq('account_id', accountId)
-    : (isSuper ? sb.from('artists').select('*') : noData);
-  var eventQ = accountId
-    ? sb.from('events').select('*').eq('account_id', accountId).order('date')
-    : (isSuper ? sb.from('events').select('*').order('date') : noData);
+  var artistQ, eventQ;
+  if (accountId) {
+    artistQ = sb.from('artists').select('*').eq('account_id', accountId);
+    eventQ  = sb.from('events').select('*').eq('account_id', accountId).order('date');
+  } else if (isSuper) {
+    artistQ = sb.from('artists').select('*');
+    eventQ  = sb.from('events').select('*').order('date');
+  } else {
+    // Invited members / guests: only what they were explicitly given access to
+    var accessRes = currentUser ? await Promise.all([
+      sb.from('user_artists').select('artist_id').eq('user_id', currentUser.id),
+      sb.from('event_access').select('event_id').eq('user_id', currentUser.id)
+    ]) : [noData, noData];
+    var uaIds = (accessRes[0].data || []).map(function(x){ return x.artist_id; });
+    var eaIds = (accessRes[1].data || []).map(function(x){ return x.event_id; });
+    var evRows = [];
+    if (uaIds.length || eaIds.length) {
+      var conds = [];
+      if (uaIds.length) conds.push('artist_id.in.(' + uaIds.join(',') + ')');
+      if (eaIds.length) conds.push('id.in.(' + eaIds.join(',') + ')');
+      var evRes = await sb.from('events').select('*').or(conds.join(',')).order('date');
+      evRows = evRes.data || [];
+    }
+    var allArtistIds = uaIds.concat(evRows.map(function(e){ return e.artist_id; }).filter(Boolean))
+      .filter(function(v, i, arr){ return arr.indexOf(v) === i; });
+    artistQ = allArtistIds.length ? sb.from('artists').select('*').in('id', allArtistIds) : noData;
+    eventQ  = { data: evRows };
+  }
 
   const [a, e] = await Promise.all([artistQ, eventQ]);
   artists = a.data || [];
