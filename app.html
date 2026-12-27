@@ -1315,15 +1315,18 @@ body.pre-login .bottomnav { display: none !important; }
   <div style="flex:1; overflow-y:auto; padding-bottom:80px;">
 
     <div class="dash-header">
-      <button id="rb-lang-btn" onclick="rbToggleLang()" style="width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-size:10px;font-weight:800;letter-spacing:0.5px;color:var(--muted);cursor:pointer;flex-shrink:0;">PT</button>
+      <div style="width:80px;flex-shrink:0;"></div>
       <div class="dash-logo" style="flex:1;justify-content:center;gap:0;">
         <span style="font-family:var(--font-display);font-size:28px;letter-spacing:2px;color:var(--text);line-height:1;">ROAD</span>
         <span style="width:1px;height:20px;background:var(--border);margin:0 9px;flex-shrink:0;align-self:center;"></span>
         <span style="width:6px;height:6px;border-radius:50%;background:#fe6977;margin-right:6px;flex-shrink:0;align-self:center;"></span>
         <span style="font-family:var(--font-display);font-size:28px;letter-spacing:2px;color:#fe6977;line-height:1;">BOOK</span>
       </div>
-      <div class="dash-notif" onclick="showScreen('screen-alerts')">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fe6977" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="notif-dot" id="notif-dot"></div>
+      <div style="width:80px;flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+        <button id="rb-lang-btn" onclick="rbToggleLang()" style="width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-size:10px;font-weight:800;letter-spacing:0.5px;color:var(--muted);cursor:pointer;flex-shrink:0;">PT</button>
+        <div class="dash-notif" onclick="showScreen('screen-alerts')">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fe6977" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="notif-dot" id="notif-dot"></div>
+        </div>
       </div>
     </div>
 
@@ -2310,18 +2313,20 @@ function showToast(msg) {
 
 async function loadAllData() {
   // Step 1: get account_id for current user, then fetch artists + events scoped to it
-  var accountId = null;
+  var accountId = null, isSuper = false;
   if (currentUser) {
-    var profSnap = await sb.from('profiles').select('account_id').eq('id', currentUser.id).single();
+    var profSnap = await sb.from('profiles').select('account_id, role').eq('id', currentUser.id).single();
     accountId = profSnap.data && profSnap.data.account_id;
+    isSuper = !!(profSnap.data && profSnap.data.role === 'superadmin');
   }
 
+  var noData = { data: [] };
   var artistQ = accountId
     ? sb.from('artists').select('*').eq('account_id', accountId)
-    : sb.from('artists').select('*');
+    : (isSuper ? sb.from('artists').select('*') : noData);
   var eventQ = accountId
     ? sb.from('events').select('*').eq('account_id', accountId).order('date')
-    : sb.from('events').select('*').order('date');
+    : (isSuper ? sb.from('events').select('*').order('date') : noData);
 
   const [a, e] = await Promise.all([artistQ, eventQ]);
   artists = a.data || [];
@@ -8742,7 +8747,7 @@ function buildChatList() {
     h += '</div></div>';
     hasAny = true;
   });
-  if (!hasAny) h += '<div style="color:var(--muted);padding:40px 0;text-align:center;">Sem artistas com eventos</div>';
+  if (!hasAny) h += '<div style="color:var(--muted);padding:40px 0;text-align:center;font-size:13px;line-height:1.6;">Ainda não há conversas.<br>Cada conversa aparece quando for criada uma data.</div>';
   listEl.innerHTML = h;
 }
 
@@ -8962,8 +8967,9 @@ function buildArtistsRow() {
     var cfg = getRoleConfig();
     if (cfg.seeAll) {
       // Admin with no specific assignments — show only artists that have at least one event
+      var _isSuper = currentProfile && currentProfile.role === 'superadmin';
       visibleArtists = artists.filter(function(a){
-        return a.code && events.some(function(e){ return e.artist_id === a.id; });
+        return a.code && (!_isSuper || events.some(function(e){ return e.artist_id === a.id; }));
       });
     } else if (cfg.specificEvent) {
       var geid = currentProfile && currentProfile.guest_event_id;
@@ -10765,7 +10771,7 @@ function _openInvItemModal(item, artistId, eventId) {
     +'<button onclick="document.getElementById(\'inv-photo-file\').click()" style="display:flex;align-items:center;gap:10px;background:rgba(34,89,224,0.07);border:1.5px dashed rgba(34,89,224,0.35);border-radius:10px;padding:11px 16px;font-size:12px;font-weight:700;color:var(--blue);cursor:pointer;width:100%;box-sizing:border-box;letter-spacing:0.3px;transition:background 0.15s;" onmouseover="this.style.background=\'rgba(34,89,224,0.13)\'" onmouseout="this.style.background=\'rgba(34,89,224,0.07)\'"><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;flex-shrink:0;font-size:14px;">↑</span>Carregar foto</button>'
     +'</div></div></div>'
     +'<div style="display:grid;grid-template-columns:3fr 2fr;gap:10px;margin-bottom:12px;">'
-    +'<div><label style="'+lS+'">NOME *</label><input id="inv-name" type="text" placeholder="Ex: T-Shirt Preta Sara Correia" style="'+iS+'" value="'+(item?item.name:'')+'"></div>'
+    +'<div><label style="'+lS+'">NOME *</label><input id="inv-name" type="text" placeholder="Ex: T-Shirt Preta" style="'+iS+'" value="'+(item?item.name:'')+'"></div>'
     +'<div><label style="'+lS+'">CÓDIGO / SKU</label><input id="inv-sku" type="text" placeholder="Ex: TSB-001" style="'+iS+'" value="'+(item?(item.sku||''):'')+'"></div>'
     +'</div>'
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">'

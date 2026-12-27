@@ -21,9 +21,11 @@
     .ob-step.active { display: flex; }
     @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } }
 
-    .ob-title { font-family: var(--font-display); font-size: 30px; letter-spacing: 2px; margin-bottom: 8px; white-space: pre-line; }
-    .ob-sub   { font-family: var(--font-card); font-size: 14px; color: var(--muted); line-height: 1.65; margin-bottom: 28px; }
-    #step-0 .ob-sub { text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; font-size: 12px; }
+    .ob-title { font-family: var(--font-display); font-size: clamp(40px, 11vw, 52px); letter-spacing: 1px; line-height: 0.92; margin-bottom: 14px; white-space: pre-line; color: var(--coral); }
+    .ob-title::first-line { color: var(--text); }
+    .ob-title::after { content: '.'; color: var(--coral); }
+    .ob-sub   { font-family: var(--font-body); font-size: 15px; color: var(--muted); line-height: 1.55; margin-bottom: 28px; }
+    #step-0 .ob-sub { text-transform: uppercase; font-weight: 700; letter-spacing: 1px; font-size: 12px; }
     .ob-step-icon {
       width: 48px; height: 48px; border-radius: 14px;
       display: flex; align-items: center; justify-content: center;
@@ -55,8 +57,8 @@
       background: rgba(34,89,224,0.1); color: var(--blue);
     }
     .type-card-badge svg { width: 24px; height: 24px; }
-    .type-card-title { font-family: var(--font-card); font-size: 13px; font-weight: 800; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .type-card-desc  { font-family: var(--font-card); font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .type-card-title { font-family: var(--font-body); font-size: 14px; font-weight: 700; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .type-card-desc  { font-family: var(--font-body); font-size: 13px; color: var(--muted); line-height: 1.5; }
 
     /* Band colors */
     .swatch-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
@@ -211,11 +213,11 @@ BANDA</div>
       <div style="display:flex;flex-direction:column;gap:14px;">
         <div class="input-group">
           <label class="input-label" data-i18n="ob.form.band.name.label">Nome da banda</label>
-          <input type="text" class="input" id="band-name" data-i18n-ph="ob.form.band.name.placeholder" placeholder="Ex: Sara Correia">
+          <input type="text" class="input" id="band-name" data-i18n-ph="ob.form.band.name.placeholder" placeholder="">
         </div>
         <div class="input-group">
           <label class="input-label" data-i18n="ob.form.genre.label">Género / estilo</label>
-          <input type="text" class="input" id="band-genre" data-i18n-ph="ob.form.genre.placeholder" placeholder="Ex: Fado, Jazz, Pop" autocomplete="off">
+          <input type="text" class="input" id="band-genre" data-i18n-ph="ob.form.genre.placeholder" placeholder="" autocomplete="off">
         </div>
         <div class="input-group">
           <label class="input-label" data-i18n="ob.form.color.label">Cor da banda</label>
@@ -404,6 +406,22 @@ PRONTO!</div>
     };
 
     /* ── Create account + band ── */
+    function profileFor(accountId) {
+      return { account_id: accountId, role: 'owner', account_type: accountType === 'agency' ? 'agency' : 'individual' };
+    }
+
+    async function insertBand(fields) {
+      const words = fields.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const base = (words.length > 1 ? words.map(w => w[0]).join('') : (words[0] || 'band')).slice(0, 4);
+      for (let i = 0; i < 8; i++) {
+        const code = i === 0 ? base : base + Math.floor(10 + Math.random() * 90);
+        const { data, error } = await supabase.from('artists').insert({ ...fields, code }).select().single();
+        if (!error) return data;
+        if (error.code !== '23505') throw error;
+      }
+      throw new Error('Não foi possível gerar um código único para a banda.');
+    }
+
     async function createAccountAndBand() {
       const accountName = document.getElementById('account-name').value.trim();
       const bandName    = document.getElementById('band-name').value.trim();
@@ -424,13 +442,8 @@ PRONTO!</div>
           .single();
         if (acctErr) throw acctErr;
 
-        // 2. Create band (artist)
-        const { data: band, error: bandErr } = await supabase
-          .from('artists')
-          .insert({ name: bandName, genre: bandGenre, color: selectedColor, account_id: acct.id })
-          .select()
-          .single();
-        if (bandErr) throw bandErr;
+        // 2. Create band (artist) — `code` is a globally unique short id used across the app
+        const band = await insertBand({ name: bandName, genre: bandGenre, color: selectedColor, account_id: acct.id });
 
         // 3. Add current user as tour_manager of the band
         await supabase.from('band_members').insert({
@@ -440,8 +453,9 @@ PRONTO!</div>
           role:       'tour_manager',
         });
 
-        // 4. Link profile to account
-        await supabase.from('profiles').update({ account_id: acct.id }).eq('id', currentUser.id);
+        // 4. Link band to user, and profile to account as owner
+        await supabase.from('user_artists').insert({ user_id: currentUser.id, artist_id: band.id });
+        await supabase.from('profiles').update(profileFor(acct.id)).eq('id', currentUser.id);
 
         window.location.href = '/app?band=' + band.id;
       } catch (err) {
@@ -461,7 +475,7 @@ PRONTO!</div>
           .insert({ name: accountName, type: accountType, owner_id: currentUser.id })
           .select().single();
         if (error) throw error;
-        await supabase.from('profiles').update({ account_id: acct.id }).eq('id', currentUser.id);
+        await supabase.from('profiles').update(profileFor(acct.id)).eq('id', currentUser.id);
         window.location.href = '/app';
       } catch (err) {
         setBtnLoading(false);
