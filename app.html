@@ -13138,6 +13138,7 @@ async function saveFirstBand() {
   }
   window._cbDocFile = null;
 
+  if (currentProfile && currentProfile.account_id) insertData.account_id = currentProfile.account_id;
   var { data: newArtist, error } = await sb.from('artists').insert(insertData).select().single();
   if (error || !newArtist) {
     showToast('Erro ao criar banda. Tenta outro código.');
@@ -15642,8 +15643,10 @@ async function saveNewEvent() {
   var btn = document.querySelector('#new-event-modal button');
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
 
+  var _evArtist = artists.find(function(a){ return a.id === artistId; }) || {};
   var { data: ev, error } = await sb.from('events').insert({
     artist_id: artistId,
+    account_id: _evArtist.account_id || (currentProfile && currentProfile.account_id) || null,
     title:    title || (venue || city || 'Nova Data'),
     date:     date     || null,
     end_date: endDate  || null,
