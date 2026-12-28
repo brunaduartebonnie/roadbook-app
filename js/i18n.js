@@ -598,7 +598,7 @@ const TRANSLATIONS = {
     'ob.type.agency.title': 'Agency',
     'ob.type.agency.desc':  'I manage multiple bands and teams.',
     'ob.type.indie.title':  'Tour Manager',
-    'ob.type.indie.desc':   'I\'m a Tour Manager for one or more bands.',
+    'ob.type.indie.desc':   'I\'m a Tour Manager for one or multiple bands.',
     'ob.type.guest.title':  'Guest',
     'ob.type.guest.desc':   'I\'m a guest of an entourage or event.',
     'ob.band.title':   'BAND\nCODE',
