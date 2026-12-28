@@ -1,13 +1,9 @@
 /* RoadBook Service Worker */
-const CACHE = 'rb-v1';
+const CACHE = 'rb-v2';
 const STATIC = [
   '/',
-  '/index.html',
-  '/app.html',
-  '/band.html',
-  '/event.html',
-  '/onboarding.html',
-  '/invite.html',
+  '/app',
+  '/onboarding',
   '/css/design.css',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -29,17 +25,16 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   // For Supabase / external API calls — always network
-  if (!e.request.url.startsWith(self.location.origin)) return;
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
 
+  // Network first, so deploys show up immediately; cache only as offline fallback
   e.respondWith(
-    caches.match(e.request).then(cached => {
-      const net = fetch(e.request).then(res => {
-        if (res.ok) {
-          caches.open(CACHE).then(c => c.put(e.request, res.clone()));
-        }
-        return res;
-      });
-      return cached || net;
-    })
+    fetch(e.request, { cache: 'no-cache' }).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(e.request))
   );
 });
