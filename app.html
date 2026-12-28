@@ -2314,8 +2314,11 @@ function showToast(msg) {
 async function loadAllData() {
   // Step 1: get account_id for current user, then fetch artists + events scoped to it
   var accountId = null, isSuper = false;
-  if (currentUser) {
-    var profSnap = await sb.from('profiles').select('account_id, role').eq('id', currentUser.id).single();
+  // Read the id from the auth session: on boot this runs before `currentUser` is set
+  var sessRes = await sb.auth.getSession();
+  var uid = sessRes.data && sessRes.data.session && sessRes.data.session.user.id;
+  if (uid) {
+    var profSnap = await sb.from('profiles').select('account_id, role').eq('id', uid).single();
     accountId = profSnap.data && profSnap.data.account_id;
     isSuper = !!(profSnap.data && profSnap.data.role === 'superadmin');
   }
@@ -2330,9 +2333,9 @@ async function loadAllData() {
     eventQ  = sb.from('events').select('*').order('date');
   } else {
     // Invited members / guests: only what they were explicitly given access to
-    var accessRes = currentUser ? await Promise.all([
-      sb.from('user_artists').select('artist_id').eq('user_id', currentUser.id),
-      sb.from('event_access').select('event_id').eq('user_id', currentUser.id)
+    var accessRes = uid ? await Promise.all([
+      sb.from('user_artists').select('artist_id').eq('user_id', uid),
+      sb.from('event_access').select('event_id').eq('user_id', uid)
     ]) : [noData, noData];
     var uaIds = (accessRes[0].data || []).map(function(x){ return x.artist_id; });
     var eaIds = (accessRes[1].data || []).map(function(x){ return x.event_id; });
