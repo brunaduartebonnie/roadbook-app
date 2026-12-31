@@ -4036,7 +4036,11 @@ function openMapsChoice(name, address) {
 
 // ── LOCATION PICKER (Nominatim autocomplete + OSM preview) ──────────────────
 var _lpResults = [];
+var _lpTarget = null;
 function openLocationPicker(targetInputId) {
+  // a field element can be passed instead of an id
+  _lpTarget = typeof targetInputId === 'string' ? document.getElementById(targetInputId) : targetInputId;
+  targetInputId = (_lpTarget && _lpTarget.id) || '';
   var existing = document.getElementById('loc-picker-overlay');
   if (existing) existing.remove();
   _lpResults = [];
@@ -4067,8 +4071,9 @@ function openLocationPicker(targetInputId) {
   var resEl = document.getElementById('lp-results');
   var prevEl = document.getElementById('lp-preview');
   // Pre-fill with existing value
-  var target = document.getElementById(targetInputId);
-  if (target && target.value) { sInp.value = target.value; }
+  var target = _lpTarget;
+  var _from = target && target._placeRule && target._placeRule.from ? document.getElementById(target._placeRule.from) : null;
+  var _prefill = (target && target.value) || (_from && _from.value) || '';
   var _timer = null;
   sInp.addEventListener('input', function() {
     clearTimeout(_timer);
@@ -4095,6 +4100,7 @@ function openLocationPicker(targetInputId) {
       .catch(function(){ resEl.innerHTML = '<div style="padding:20px;text-align:center;font-size:12px;color:var(--muted);">Erro ao pesquisar. Tenta novamente.</div>'; });
     }, 450);
   });
+  if (_prefill) { sInp.value = _prefill; sInp.dispatchEvent(new Event('input')); }
   setTimeout(function(){ sInp.focus(); }, 150);
 }
 function _lpPick(idx, targetInputId) {
@@ -4118,11 +4124,87 @@ function _lpPick(idx, targetInputId) {
   // Use short name (first part) for the actual input - cleaner for the user
   var displayVal = name + (item.address && item.address.city ? ', ' + item.address.city : (item.address && item.address.town ? ', ' + item.address.town : (item.address && item.address.village ? ', ' + item.address.village : '')));
   if (confirmBtn) confirmBtn.onclick = function() {
-    var target = document.getElementById(targetInputId);
-    if (target) target.value = displayVal;
+    var target = _lpTarget;
+    if (targetInputId === 'ne-venue') _neFillFromPlace(item);
+    else if (target && target._placeRule) _applyPlace(target, target._placeRule, item);
+    else if (target) target.value = displayVal;
     var ov = document.getElementById('loc-picker-overlay');
     if (ov) ov.remove();
   };
+}
+
+// ── PLACE SEARCH ON EVERY PLACE FIELD ────────────────────────────────────────
+// Venue, hotel, restaurant, dressing room, pick-up and transport fields get a pin
+// inside the input; tapping it searches places. Airports keep their own search.
+function _placeRule(el) {
+  var id = el.id || '', m;
+  if (id === 'et-venue') return { value:'name', city:'et-city', country:'et-country', address:'et-venue-address' };
+  if ((m = id.match(/^et-hn-(.+)$/))) return { value:'name', address:'et-ha-'+m[1] };
+  if (id === 'meal-il-name')  return { value:'name', address:'meal-il-addr' };
+  if (id === 'meal-name-inp') return { value:'name', address:'meal-addr-inp' };
+  if (id === 'et-day-venue' || el.getAttribute('placeholder') === 'Ex: NH Lisboa') return { value:'name' };
+  if ((m = id.match(/^et-ha-(.+)$/))) return { value:'address', from:'et-hn-'+m[1] };
+  if (id === 'meal-il-addr')     return { value:'address', from:'meal-il-name' };
+  if (id === 'meal-addr-inp')    return { value:'address', from:'meal-name-inp' };
+  if (id === 'et-venue-address') return { value:'address', from:'et-venue' };
+  if (id === 'et-camarim-addr')  return { value:'address' };
+  if (/^(dep-loc-inp|moment-loc-inp|dep-il-loc|vr-from|vr-to)$/.test(id)) return { value:'place' };
+  if (/^et-tp-(from|to)-(?!aviao$|iata$|addr$|gmt$|badge$)[a-z_]+$/.test(id)) return { value:'place' };
+  return null;
+}
+
+var _PIN_ICON = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232259e0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E\")";
+
+function _decoratePlaceField(el) {
+  if (el._placeRule || el.type === 'hidden') return;
+  var rule = _placeRule(el);
+  if (!rule) return;
+  el._placeRule = rule;
+  el.style.backgroundImage = _PIN_ICON;
+  el.style.backgroundRepeat = 'no-repeat';
+  el.style.backgroundPosition = 'right 10px center';
+  el.style.paddingRight = '34px';
+  el.title = 'Toca no pino para pesquisar o local';
+  var onPin = function(e) { return e.clientX > el.getBoundingClientRect().right - 36; };
+  el.addEventListener('mousemove', function(e){ el.style.cursor = onPin(e) ? 'pointer' : ''; });
+  el.addEventListener('click', function(e){
+    if (!onPin(e)) return;
+    el.blur();
+    openLocationPicker(el);
+  });
+}
+
+function _scanPlaceFields(root) {
+  if (root.tagName === 'INPUT') _decoratePlaceField(root);
+  else if (root.querySelectorAll) root.querySelectorAll('input').forEach(_decoratePlaceField);
+}
+
+new MutationObserver(function(list) {
+  list.forEach(function(rec) {
+    rec.addedNodes.forEach(function(n){ if (n.nodeType === 1) _scanPlaceFields(n); });
+  });
+}).observe(document.body, { childList:true, subtree:true });
+_scanPlaceFields(document.body);
+
+// Write a picked place into a field (and its companion fields), then let autosave run
+function _applyPlace(el, rule, item) {
+  var a = item.address || {};
+  var city = a.city || a.town || a.village || a.municipality || '';
+  var name = item.name || item.display_name.split(',')[0];
+  var street = [a.road, a.house_number].filter(Boolean).join(' ');
+  var address = [street, [a.postcode, city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  var set = function(field, value) {
+    if (!field || !value) return;
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+    field.dispatchEvent(new Event('blur'));
+  };
+  if (rule.value === 'name')         set(el, name);
+  else if (rule.value === 'address') set(el, street ? address : [name, address].filter(Boolean).join(', '));
+  else                               set(el, name + (city && city !== name ? ', ' + city : ''));
+  if (rule.address) set(document.getElementById(rule.address), address);
+  if (rule.city)    set(document.getElementById(rule.city), city);
+  if (rule.country) set(document.getElementById(rule.country), a.country || '');
 }
 
 // ── TABS ──
@@ -15515,80 +15597,68 @@ function openNewEventModal(preselectedArtistId) {
 
   var artistOptions = myArtists.map(function(a) {
     var sel = a.id === preselectedArtistId ? ' selected' : '';
-    return '<option value="'+a.id+'"'+sel+'>'+a.name+'</option>';
+    return '<option value="'+a.id+'"'+sel+'>'+escapeHtml(a.name)+'</option>';
   }).join('');
+
+  var inputS = 'width:100%;min-width:0;box-sizing:border-box;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:13px 14px;color:var(--text);font-size:15px;font-weight:600;font-family:var(--font-body);';
+  var linkS  = 'background:none;border:none;color:var(--blue);font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;padding:4px 0;font-family:var(--font-body);';
+  var lbl = function(t, extra) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;min-height:24px;margin-bottom:4px;">'
+      + '<span style="font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);">'+t+'</span>'+(extra||'')+'</div>';
+  };
+
+  // One band only: no need to choose
+  var bandField = myArtists.length === 1
+    ? '<input type="hidden" id="ne-artist" value="'+myArtists[0].id+'"><div style="'+inputS+'">'+escapeHtml(myArtists[0].name)+'</div>'
+    : '<select id="ne-artist" style="'+inputS+'">'+artistOptions+'</select>';
+
+  var chipRow = function(field, options, current) {
+    return '<input type="hidden" id="'+field+'" value="'+current+'"><div style="display:flex;flex-wrap:wrap;gap:8px;">'
+      + options.map(function(o) {
+          return '<button type="button" data-ne="'+field+'" data-val="'+o[0]+'" onclick="_neChip(this)" style="'+_neChipStyle(o[0]===current)+'">'+o[1]+'</button>';
+        }).join('')
+      + '</div>';
+  };
 
   var overlay = document.createElement('div');
   overlay.id = 'new-event-modal';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9000;display:flex;align-items:flex-end;';
-  overlay.innerHTML = '<div style="width:100%;background:var(--bg);border-radius:24px 24px 0 0;padding:24px 20px 40px;max-height:90vh;overflow-y:auto;">'
-    + '<div style="width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;"></div>'
-    + '<div style="font-family:var(--font-display);font-size:20px;letter-spacing:2px;margin-bottom:20px;">NOVA DATA</div>'
+  overlay.innerHTML = '<div style="width:100%;background:var(--bg);border-radius:24px 24px 0 0;padding:14px 20px 32px;max-height:92vh;overflow-y:auto;box-sizing:border-box;">'
+    + '<div style="width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px;"></div>'
+    + '<div style="font-family:var(--font-display);font-size:38px;line-height:0.92;letter-spacing:1px;margin-bottom:14px;">NOVA<br><span style="color:var(--coral);">DATA.</span></div>'
     + '<div style="display:flex;flex-direction:column;gap:12px;">'
-    // Nome / Título — primeiro campo (mais importante)
-    + '<div>'
-    + '<div id="ne-title-label" style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">NOME DA DATA / TOUR</div>'
-    + '<input id="ne-title" type="text" placeholder="Ex: Tour em França, NOS Alive 2026…" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:14px;font-family:var(--font-body);">'
+
+    + '<div>' + lbl('BANDA') + bandField + '</div>'
+
+    + '<div>' + lbl('DIA', '<button type="button" id="ne-end-toggle" onclick="_neToggleEnd()" style="'+linkS+'">+ DATA FIM</button>')
+    + '<div style="display:flex;gap:8px;">'
+    + '<input id="ne-date" type="date" onchange="_neUpdateLabels()" style="'+inputS+'">'
+    + '<input id="ne-end-date" type="date" onchange="_neUpdateLabels()" style="'+inputS+'display:none;">'
     + '</div>'
-    // Banda
-    + '<div>'
-    + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">BANDA</div>'
-    + '<select id="ne-artist" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:14px;font-family:var(--font-body);">'+artistOptions+'</select>'
+    + '<div id="ne-multiday-hint" style="display:none;font-size:12px;color:var(--blue);margin-top:6px;">Vários dias: podes definir um local diferente para cada dia dentro da data.</div>'
     + '</div>'
-    // Data início + fim (lado a lado)
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'
-    + '<div>'
-    + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">DATA INÍCIO</div>'
-    + '<input id="ne-date" type="date" oninput="_neUpdateLabels()" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:14px;font-family:var(--font-body);">'
+
+    + '<div>' + lbl('LOCAL', '<button type="button" onclick="openLocationPicker(\'ne-venue\')" style="'+linkS+'">PROCURAR</button>')
+    + '<input id="ne-venue" type="text" placeholder="Ex: Coliseu" oninput="_neVenueTyped()" style="'+inputS+'">'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">'
+    + '<input id="ne-city" type="text" placeholder="Cidade" style="'+inputS+'">'
+    + '<input id="ne-country" type="text" placeholder="País" style="'+inputS+'">'
     + '</div>'
-    + '<div>'
-    + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">DATA FIM <span style="font-weight:400;opacity:0.6;">(multi-dia)</span></div>'
-    + '<input id="ne-end-date" type="date" oninput="_neUpdateLabels()" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:14px;font-family:var(--font-body);">'
+    + '<input type="hidden" id="ne-address">'
+    + '<div id="ne-address-label" style="display:none;font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4;"></div>'
     + '</div>'
+
+    + '<div>' + lbl('NOME')
+    + '<input id="ne-title" type="text" placeholder="Igual ao local" oninput="this.dataset.touched=this.value?\'1\':\'\'" style="'+inputS+'">'
     + '</div>'
-    // Venue + Cidade (lado a lado) — hidden hint when multi-day
-    + '<div id="ne-venue-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'
-    + '<div>'
-    + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">VENUE / LOCAL</div>'
-    + '<input id="ne-venue" type="text" placeholder="Ex: Coliseu" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:14px;font-family:var(--font-body);">'
+
+    + '<div>' + lbl('TIPO') + chipRow('ne-format', [['Concerto','Concerto'],['Festival','Festival'],['Showcase','Showcase'],['Club','Club'],['Teatro','Teatro'],['Ao Ar Livre','Ao Ar Livre'],['Privado','Privado']], 'Concerto') + '</div>'
+
+    + '<div>' + lbl('ESTADO') + chipRow('ne-status', [['confirmed','Confirmado'],['tbc','TBC'],['travel','Dia de Viagem'],['day_off','Day Off']], 'confirmed') + '</div>'
+
     + '</div>'
-    + '<div>'
-    + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">CIDADE</div>'
-    + '<input id="ne-city" type="text" placeholder="Ex: Lisboa" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:14px;font-family:var(--font-body);">'
-    + '</div>'
-    + '</div>'
-    // País
-    + '<div>'
-    + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">PAÍS</div>'
-    + '<input id="ne-country" type="text" placeholder="Ex: Portugal" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:14px;font-family:var(--font-body);">'
-    + '</div>'
-    // Formato + Status (lado a lado)
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'
-    + '<div>'
-    + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">FORMATO</div>'
-    + '<select id="ne-format" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:13px;font-family:var(--font-body);">'
-    + '<option value="Concerto">Concerto</option>'
-    + '<option value="Festival">Festival</option>'
-    + '<option value="Showcase">Showcase</option>'
-    + '<option value="Club">Club</option>'
-    + '<option value="Teatro">Teatro</option>'
-    + '<option value="Ao Ar Livre">Ao Ar Livre</option>'
-    + '<option value="Privado">Privado</option>'
-    + '</select>'
-    + '</div>'
-    + '<div>'
-    + '<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">ESTADO</div>'
-    + '<select id="ne-status" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:13px;font-family:var(--font-body);">'
-    + '<option value="confirmed">Confirmado</option>'
-    + '<option value="tbc">TBC</option>'
-    + '<option value="travel">Dia de Viagem</option>'
-    + '<option value="day_off">Day Off</option>'
-    + '</select>'
-    + '</div>'
-    + '</div>'
-    + '</div>'
-    + '<button onclick="saveNewEvent()" style="width:100%;margin-top:20px;background:var(--blue);color:#fff;border:none;border-radius:14px;padding:16px;font-family:var(--font-display);font-size:20px;letter-spacing:2px;cursor:pointer;">CRIAR DATA</button>'
-    + '<div onclick="document.getElementById(\'new-event-modal\').remove()" style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted);cursor:pointer;">Cancelar</div>'
+    + '<button id="ne-create" onclick="saveNewEvent()" style="width:100%;margin-top:20px;background:var(--blue);color:#fff;border:none;border-radius:14px;padding:16px;font-family:var(--font-body);font-size:16px;font-weight:700;cursor:pointer;">Criar data</button>'
+    + '<div onclick="document.getElementById(\'new-event-modal\').remove()" style="text-align:center;margin-top:14px;font-size:13px;color:var(--muted);cursor:pointer;">Cancelar</div>'
     + '</div>';
   document.body.appendChild(overlay);
 
@@ -15598,32 +15668,65 @@ function openNewEventModal(preselectedArtistId) {
   if (inp) inp.value = today;
 }
 
-// Actualiza labels do modal "Nova Data" conforme é DIA ou MULTI DIA
+// ── "Nova Data" helpers ──
+function _neChipStyle(on) {
+  return 'min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font-body);'
+    + (on ? 'background:var(--blue);color:#fff;border:1.5px solid var(--blue);' : 'background:var(--surface);color:var(--text);border:1.5px solid var(--border);');
+}
+
+function _neChip(el) {
+  var field = el.getAttribute('data-ne');
+  document.getElementById(field).value = el.getAttribute('data-val');
+  el.parentElement.querySelectorAll('button').forEach(function(b){ b.style.cssText = _neChipStyle(b === el); });
+}
+
+function _neToggleEnd() {
+  var end = document.getElementById('ne-end-date');
+  var btn = document.getElementById('ne-end-toggle');
+  var show = end.style.display === 'none';
+  end.style.display = show ? '' : 'none';
+  btn.textContent = show ? '− DATA FIM' : '+ DATA FIM';
+  end.value = show ? document.getElementById('ne-date').value : '';
+  _neUpdateLabels();
+}
+
 function _neUpdateLabels() {
-  var startVal = (document.getElementById('ne-date') || {}).value || '';
-  var endVal   = (document.getElementById('ne-end-date') || {}).value || '';
-  var isMulti  = endVal && startVal && endVal > startVal;
-  var titleLbl = document.getElementById('ne-title-label');
-  var venueRow = document.getElementById('ne-venue-row');
-  if (titleLbl) {
-    titleLbl.textContent = isMulti ? 'NOME DA TOUR / SÉRIE' : 'NOME DA DATA / TOUR';
-    titleLbl.style.color = isMulti ? 'var(--blue)' : 'var(--muted)';
-  }
-  // Para multi-dia, venue/cidade são por dia (no template de cada dia), dar hint visual
-  if (venueRow) {
-    venueRow.style.opacity = isMulti ? '0.4' : '1';
-    var hint = document.getElementById('ne-multiday-hint');
-    if (isMulti && !hint) {
-      var h = document.createElement('div');
-      h.id = 'ne-multiday-hint';
-      h.style.cssText = 'font-size:11px;color:var(--blue);margin-top:-6px;padding:8px 10px;background:rgba(34,89,224,0.07);border-radius:8px;';
-      h.textContent = '📅 Multi-dia: venue e cidade definem-se por dia no template';
-      venueRow.parentNode.insertBefore(h, venueRow.nextSibling);
-    } else if (!isMulti && hint) {
-      hint.remove();
-      venueRow.style.opacity = '1';
-    }
-  }
+  var start = (document.getElementById('ne-date') || {}).value || '';
+  var end   = (document.getElementById('ne-end-date') || {}).value || '';
+  var hint  = document.getElementById('ne-multiday-hint');
+  if (hint) hint.style.display = (end && start && end > start) ? '' : 'none';
+}
+
+// The name follows the venue until the user writes their own
+function _neSyncTitle() {
+  var t = document.getElementById('ne-title');
+  if (t && !t.dataset.touched) t.value = document.getElementById('ne-venue').value;
+}
+
+// Typing a venue by hand drops the address that came from a previous search
+function _neVenueTyped() {
+  _neSetAddress('');
+  _neSyncTitle();
+}
+
+function _neSetAddress(addr) {
+  var inp = document.getElementById('ne-address');
+  var lab = document.getElementById('ne-address-label');
+  if (inp) inp.value = addr;
+  if (lab) { lab.textContent = addr ? '📍 ' + addr : ''; lab.style.display = addr ? '' : 'none'; }
+}
+
+// Fill venue, city, country and address from a location search result
+function _neFillFromPlace(item) {
+  var a = item.address || {};
+  var city = a.city || a.town || a.village || a.municipality || '';
+  var street = [a.road, a.house_number].filter(Boolean).join(' ');
+  var address = [street, [a.postcode, city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  document.getElementById('ne-venue').value = item.name || item.display_name.split(',')[0];
+  document.getElementById('ne-city').value = city;
+  document.getElementById('ne-country').value = a.country || '';
+  _neSetAddress(address);
+  _neSyncTitle();
 }
 
 async function saveNewEvent() {
@@ -15643,7 +15746,8 @@ async function saveNewEvent() {
   if (!artistId) { showToast('Escolhe uma banda'); return; }
   // date is optional — can be added later in event detail
 
-  var btn = document.querySelector('#new-event-modal button');
+  var address  = ((document.getElementById('ne-address') || {}).value || '').trim();
+  var btn = document.getElementById('ne-create');
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
 
   var _evArtist = artists.find(function(a){ return a.id === artistId; }) || {};
@@ -15657,12 +15761,13 @@ async function saveNewEvent() {
     city:     city     || null,
     country:  country  || null,
     format:   format   || null,
+    venue_address: address || null,
     status:   status   || 'confirmed'
   }).select().single();
 
   if (error || !ev) {
     showToast('Erro ao criar data: ' + (error && error.message));
-    if (btn) { btn.disabled = false; btn.textContent = 'CRIAR DATA'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Criar data'; }
     return;
   }
 
