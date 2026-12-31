@@ -1203,46 +1203,27 @@ body.pre-login .bottomnav { display: none !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style id="et-design">
-/* Backoffice "preencher data": side menu on wide screens, hidden menu on phones.
-   Same tabs, order, fields and colours as before. */
+/* Backoffice "preencher data": what is filled in is written like the rest of the screen.
+   Side menu on wide screens, hidden menu on phones. Same tabs, fields and order. */
+#event-template-modal { --font-body: 'Barlow', sans-serif; }
+#event-template-modal :is(input, select, textarea, button, span, a) { font-family: 'Barlow', sans-serif !important; }
 
 /* top bar */
 #event-template-modal > div:first-child { background: var(--surface) !important; padding: 14px 20px !important; }
-#event-template-modal > div:first-child div[style*="text-overflow"] { font-family: 'Bebas Neue', sans-serif !important; font-weight: 400 !important; font-size: 24px !important; letter-spacing: 1.5px !important; }
+#event-template-modal > div:first-child div[style*="text-overflow"] { font-family: 'Bebas Neue', sans-serif !important; font-weight: 400 !important; font-size: 22px !important; letter-spacing: 2.5px !important; }
 #event-template-modal button[onclick^="viewEventAsUser"] { background: var(--surface) !important; border-radius: 999px !important; padding: 9px 16px !important; }
-#event-template-modal button[onclick^="saveEventTemplate"] { border-radius: 999px !important; padding: 9px 22px !important; font-family: 'Barlow', sans-serif !important; font-size: 12px !important; font-weight: 700 !important; }
+#event-template-modal button[onclick^="saveEventTemplate"] { border-radius: 999px !important; padding: 9px 22px !important; font-size: 12px !important; font-weight: 700 !important; }
 
-/* tabs */
-#et-tab-bar { background: var(--surface) !important; padding: 0 14px !important; }
-#et-tab-bar .tab { font-size: 12px !important; font-weight: 700; letter-spacing: 1px; padding: 13px 12px !important; }
+/* menu */
+#et-tab-bar { flex-direction: column; background: var(--surface) !important; border: 0 !important; overflow-y: auto !important; gap: 2px; }
+#et-tab-bar .tab { flex: none; border: 0 !important; border-radius: 10px; padding: 11px 14px !important; font-size: 12.5px !important; font-weight: 500; letter-spacing: 2.2px !important; color: var(--text) !important; opacity: .65; }
+#et-tab-bar #et-tab-tarefas { color: var(--coral) !important; opacity: 1; }
+#et-tab-bar .tab.active { background: var(--blue); color: #fff !important; opacity: 1; }
+#et-tab-bar #et-tab-tarefas.active { color: #fff !important; }
+#et-menu-btn, #et-menu-backdrop { display: none; }
 
-/* one calm column, same order as before */
-#et-panels-container .et-panel { max-width: 760px; margin: 0 auto; box-sizing: border-box; width: 100%; padding: 28px 20px 90px !important; }
-
-/* fields */
-#event-template-modal input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-#event-template-modal select,
-#event-template-modal textarea {
-  background-color: var(--surface) !important;
-  border: 1px solid var(--border) !important;
-  border-radius: 10px !important;
-  min-height: 44px;
-  font-size: 14px !important;
-}
-#event-template-modal input:focus, #event-template-modal select:focus, #event-template-modal textarea:focus { border-color: var(--blue) !important; outline: none; }
-#event-template-modal ::placeholder { color: #b3ab9e; }
-
-/* section headings */
-#event-template-modal .section-title { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 20px; letter-spacing: 1.5px; }
-
-@media (max-width: 500px) {
-  #event-template-modal > div:first-child { gap: 8px !important; padding: 12px 14px !important; }
-  #event-template-modal > div:first-child div[style*="text-overflow"] { font-size: 18px !important; letter-spacing: .5px !important; }
-  #event-template-modal button[onclick^="viewEventAsUser"] { padding: 8px 11px !important; }
-  #event-template-modal button[onclick^="saveEventTemplate"] { padding: 8px 14px !important; }
-}
-
-/* big title on each tab */
+/* one sheet per tab, with its title */
+#event-template-modal #et-panels-container .et-panel { box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; max-width: 780px; margin: 24px auto; padding: 30px 34px 40px !important; }
 #et-panel-info::before { content: "Informação"; }
 #et-panel-horario::before { content: "Horário"; }
 #et-panel-comitiva::before { content: "Comitiva"; }
@@ -1257,14 +1238,34 @@ body.pre-login .bottomnav { display: none !important; }
 #et-panel-notas::before { content: "Contactos"; }
 #et-panel-acessos::before { content: "Acessos"; }
 #et-panel-tarefas::before { content: "Tarefas"; }
-#et-panels-container .et-panel::before { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 40px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; color: var(--text); margin-bottom: 18px; }
+#event-template-modal #et-panels-container .et-panel::before { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 32px; line-height: 1; letter-spacing: 2.5px; text-transform: uppercase; color: var(--text); margin-bottom: 20px; }
 
-/* menu entries (side column and phone drawer) */
-#et-tab-bar .tab { flex: none; border: 0 !important; border-radius: 10px; padding: 11px 14px !important; font-size: 13px !important; color: var(--text) !important; opacity: .65; }
-#et-tab-bar #et-tab-tarefas { color: var(--coral) !important; opacity: 1; }
-#et-tab-bar .tab.active { background: var(--blue); color: #fff !important; opacity: 1; }
-#et-tab-bar { flex-direction: column; background: var(--surface) !important; border: 0 !important; overflow-y: auto !important; gap: 2px; }
-#et-menu-btn, #et-menu-backdrop { display: none; }
+/* everything written inside speaks like the menu: capitals, spaced */
+#event-template-modal #et-panels-container { letter-spacing: 1.4px; }
+#event-template-modal #et-panels-container :is(div, span, button, a, label, input, select) { text-transform: uppercase; }
+#event-template-modal #et-panels-container [style*="font-weight:700"]:not([style*="letter-spacing"]) { font-weight: 600 !important; }
+#event-template-modal :is([style*="font-size:8px"], [style*="font-size:9px"], [style*="font-size:10px"])[style*="letter-spacing"] { font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: 2px !important; }
+#event-template-modal #et-panels-container .section-title { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 20px; letter-spacing: 2px; }
+
+/* fields: no boxes, the content is written on the sheet */
+#event-template-modal #et-panels-container :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]), select) { -webkit-appearance: none; appearance: none; background-color: transparent !important; border: 0 !important; border-bottom: 1px solid var(--border) !important; border-radius: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 0 !important; min-height: 38px !important; font-size: 15px !important; font-weight: 500 !important; letter-spacing: 1.8px !important; color: #2b2826 !important; outline: none; }
+#event-template-modal #et-panels-container select { padding-right: 22px !important; background-repeat: no-repeat !important; background-position: right 4px center !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' fill='none' stroke='%23b3aa9d' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") !important; }
+#event-template-modal #et-panels-container :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]), select):focus { border-bottom: 2px solid var(--blue) !important; }
+#event-template-modal #et-panels-container :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]), select).et-empty { color: #b3aa9d !important; font-size: 13px !important; border-bottom-style: dashed !important; }
+#event-template-modal #et-panels-container textarea { background-color: transparent !important; border: 1px dashed var(--border) !important; border-radius: 10px !important; font-size: 14px !important; line-height: 1.6; }
+#event-template-modal #et-panels-container textarea:not(:placeholder-shown) { border-style: solid !important; }
+#event-template-modal #et-panels-container textarea:focus { border: 1px solid var(--blue) !important; outline: none; }
+#event-template-modal #et-panels-container ::placeholder { color: #b3aa9d; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; }
+#event-template-modal #et-panels-container input[type="checkbox"], #event-template-modal #et-panels-container input[type="radio"] { accent-color: var(--blue); }
+#event-template-modal #et-panels-container #et-title { font-family: 'Bebas Neue', sans-serif !important; font-weight: 400 !important; font-size: 38px !important; letter-spacing: 2.5px !important; min-height: 48px !important; color: var(--coral) !important; }
+#event-template-modal input::-webkit-datetime-edit, #event-template-modal input::-webkit-datetime-edit-fields-wrapper, #event-template-modal input::-webkit-datetime-edit-text { padding: 0; }
+#event-template-modal #et-panels-container input:not(:focus):not(:hover)::-webkit-calendar-picker-indicator { opacity: .25; }
+#et-comitiva-section input[type="date"] { min-width: 178px; }
+#et-comitiva-section span[style*="font-weight:400"] { letter-spacing: 1.2px !important; }
+
+/* kept exactly as typed: notes, emails, links and passwords */
+#event-template-modal #et-panels-container :is(textarea, input[type="email"], input[type="url"], input[type="password"], #et-hotel-wifi-name, #et-hotel-wifi-password) { text-transform: none !important; letter-spacing: 0 !important; }
+#event-template-modal #et-panels-container :is(textarea, input[type="email"], input[type="url"], input[type="password"], #et-hotel-wifi-name, #et-hotel-wifi-password)::placeholder { text-transform: none; letter-spacing: 0; }
 
 @media (min-width: 900px) {
   #event-template-modal { display: grid !important; grid-template-columns: 220px minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
@@ -1272,23 +1273,29 @@ body.pre-login .bottomnav { display: none !important; }
   #event-template-modal > div:first-child, #et-day-strip { grid-column: 1 / -1; }
   #et-tab-bar { grid-column: 1; border-right: 1px solid var(--border) !important; padding: 16px 12px !important; min-height: 0; }
   #et-panels-container { grid-column: 2; min-height: 0; }
-  #et-panels-container .et-panel { max-width: 820px; margin: 0; padding: 30px 40px 90px !important; }
+  #event-template-modal #et-panels-container .et-panel { margin: 24px 32px; }
 }
 
 @media (max-width: 899px) {
-  #et-menu-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 18px; flex: none; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); color: var(--blue); font: 700 13px 'Barlow', sans-serif; letter-spacing: 1px; text-transform: uppercase; text-align: left; cursor: pointer; }
+  #et-menu-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 18px; flex: none; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); color: var(--blue); font-weight: 600 !important; font-size: 12.5px; letter-spacing: 2.2px; text-transform: uppercase; text-align: left; cursor: pointer; }
   #et-menu-btn b { font-size: 20px; line-height: 1; }
-  #et-menu-btn span { margin-left: auto; color: var(--muted); font-weight: 600; letter-spacing: 0; text-transform: none; }
+  #et-menu-btn span { margin-left: auto; color: var(--muted); letter-spacing: 1px; }
   #et-tab-bar { position: fixed !important; top: 0; bottom: 0; left: 0; width: 250px; z-index: 30; padding: calc(18px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom)) !important; transform: translateX(-105%); visibility: hidden; transition: transform .2s, visibility .2s; }
   #event-template-modal.menu-open #et-tab-bar { transform: none; visibility: visible; }
   #event-template-modal.menu-open #et-menu-backdrop { display: block; position: fixed; inset: 0; z-index: 29; background: rgba(26,24,23,.45); }
-  #et-panels-container .et-panel { padding: 20px 16px 90px !important; }
-  #et-panels-container .et-panel::before { font-size: 30px; margin-bottom: 14px; }
+  #event-template-modal #et-panels-container .et-panel { margin: 10px 8px 60px; padding: 22px 16px 30px !important; border-radius: 18px; }
+  #event-template-modal #et-panels-container .et-panel::before { font-size: 28px; margin-bottom: 16px; }
 }
 @media (max-width: 500px) {
-  #event-template-modal > div:first-child div[style*="text-overflow"] { font-size: 17px !important; }
+  #event-template-modal > div:first-child { gap: 8px !important; padding: 12px 14px !important; }
+  #event-template-modal > div:first-child div[style*="text-overflow"] { font-size: 17px !important; letter-spacing: 1px !important; }
+  #event-template-modal button[onclick^="viewEventAsUser"] { padding: 8px 11px !important; }
+  #event-template-modal button[onclick^="saveEventTemplate"] { padding: 8px 14px !important; }
+  #event-template-modal #et-panels-container { letter-spacing: 1px; }
+  #event-template-modal #et-panels-container :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]), select) { font-size: 16px !important; letter-spacing: 1px !important; }
+  #event-template-modal #et-panels-container #et-title { font-size: 34px !important; }
   #et-comitiva-section div[style*="grid-template-columns:auto 1fr auto"] { grid-template-columns: 110px minmax(0,1fr) !important; }
-  #et-comitiva-section div[style*="grid-template-columns:auto 1fr auto"] input[type="date"] { grid-column: 1 / -1; width: 100% !important; }
+  #et-comitiva-section div[style*="grid-template-columns:auto 1fr auto"] input[type="date"] { grid-column: 1 / -1; width: 100% !important; min-width: 0; }
 }
 </style>
 </head>
@@ -5644,7 +5651,7 @@ function buildEtMealsList(eventId) {
       if (m.restaurant_name) h += '<div style="font-size:13px;font-weight:700;">'+m.restaurant_name+'</div>';
       if (m.meal_count)      h += '<div style="font-size:11px;color:var(--muted);">'+m.meal_count+' refeições</div>';
       if (m.address)         h += '<div style="font-size:11px;color:var(--muted);margin-top:2px;">📍 '+m.address+'</div>';
-      if (m.contact)         h += '<div style="font-size:11px;color:var(--blue);margin-top:2px;">📞 '+m.contact+'</div>';
+      if (m.contact)         h += '<div style="font-size:11px;color:var(--blue);margin-top:2px;">'+m.contact+'</div>';
       if (m.notes)           h += '<div style="font-size:11px;color:var(--muted);margin-top:4px;font-style:italic;">'+m.notes+'</div>';
       h += '</div>';
       h += '<button onclick="deleteMealItem(\''+m.id+'\',\''+eventId+'\')" style="background:none;border:none;color:var(--danger);font-size:20px;cursor:pointer;padding:0 4px;line-height:1;flex-shrink:0;">×</button>';
@@ -6266,8 +6273,8 @@ function buildEtComitivaSection(eventId, artistId) {
       h += '</div>';
       // Contact info: comitiva phone first, then profile phone/email
       var contactLines = [];
-      if (m.phone) contactLines.push('📞 '+m.phone);
-      else if (profPhone) contactLines.push('📞 '+profPhone);
+      if (m.phone) contactLines.push(''+m.phone);
+      else if (profPhone) contactLines.push(''+profPhone);
       if (profEmail) contactLines.push('✉ '+profEmail);
       if (contactLines.length) {
         h += '<div style="font-size:11px;color:var(--muted);margin-top:5px;padding-left:2px;display:flex;flex-wrap:wrap;gap:8px;">';
@@ -6315,7 +6322,7 @@ function buildEtComitivaSection(eventId, artistId) {
      + 'style="width:90px;'+iS+'">';
   h += '</div>';
   h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">';
-  h += '<input id="et-com-phone" type="tel" placeholder="📞 Telefone (opcional)" '
+  h += '<input id="et-com-phone" type="tel" placeholder="Telefone (opcional)" '
      + 'onkeydown="if(event.key===\'Enter\'){event.preventDefault();addNewPersonToComitiva(\''+eventId+'\',\''+artistId+'\');}" '
      + 'style="flex:1;'+iS+'">';
   h += '<button onclick="addNewPersonToComitiva(\''+eventId+'\',\''+artistId+'\')" '
@@ -7031,7 +7038,7 @@ function showInlineMealForm(eventId) {
     + '</div>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">'
     + '<input id="meal-il-addr" type="text" placeholder="📍 Morada" style="'+_ilS()+'">'
-    + '<input id="meal-il-contact" type="tel" placeholder="📞 Contacto" style="'+_ilS()+'">'
+    + '<input id="meal-il-contact" type="tel" placeholder="Contacto" style="'+_ilS()+'">'
     + '</div>'
     + '<input id="meal-il-notes" type="text" placeholder="Hora, alergias, mesa reservada..." style="'+_ilS()+';margin-bottom:10px;">'
     + '<div style="display:flex;gap:8px;">'
@@ -13995,7 +14002,7 @@ function _buildMultiDayTemplateHTML(ev, eventId, color, artist) {
   h += '<div onclick="closeEventTemplate()" style="cursor:pointer;font-size:20px;color:var(--text);padding:2px 6px;">←</div>';
   h += '<div style="width:8px;height:8px;border-radius:50%;background:'+color+';flex-shrink:0;"></div>';
   h += '<div style="font-family:var(--font-body);font-weight:700;font-size:14px;letter-spacing:0.8px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+artist.name.toUpperCase()+'</div>';
-  h += '<button onclick="viewEventAsUser(\''+eventId+'\')" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.5px;flex-shrink:0;">👁 VER</button>';
+  h += '<button onclick="viewEventAsUser(\''+eventId+'\')" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.5px;flex-shrink:0;">VER</button>';
   h += '<button onclick="saveEventTemplate(\''+eventId+'\')" style="background:'+color+';color:#fff;border:none;border-radius:10px;padding:8px 16px;font-family:var(--font-display);font-size:14px;letter-spacing:1px;cursor:pointer;flex-shrink:0;">GUARDAR</button>';
   h += '</div>';
 
@@ -14056,8 +14063,8 @@ function _buildMultiDayTemplateHTML(ev, eventId, color, artist) {
   h += etField('WEBSITE DO VENUE', '<input id="et-venue-website" type="url" placeholder="https://..." '+etInputStyle()+' value="'+(ev.venue_website||'')+'" >');
   h += etField('MORADA DO RECINTO', '<input id="et-venue-address" type="text" placeholder="Ex: Rua do Jardim nº1, 3320-000 Pampilhosa da Serra" '+etInputStyle()+' value="'+(ev.venue_address||'')+'" onblur="autoSaveHotelExtField(\'venue_address\',this.value)">');
   h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">';
-  h += etField('🌡 TEMP. MÁX °C', '<input id="et-temp-max" type="number" step="1" placeholder="Ex: 24" '+etInputStyle()+' value="'+(ev.temp_max!=null?ev.temp_max:'')+'" >');
-  h += etField('🌡 TEMP. MÍN °C', '<input id="et-temp-min" type="number" step="1" placeholder="Ex: 14" '+etInputStyle()+' value="'+(ev.temp_min!=null?ev.temp_min:'')+'" >');
+  h += etField('TEMP. MÁX °C', '<input id="et-temp-max" type="number" step="1" placeholder="Ex: 24" '+etInputStyle()+' value="'+(ev.temp_max!=null?ev.temp_max:'')+'" >');
+  h += etField('TEMP. MÍN °C', '<input id="et-temp-min" type="number" step="1" placeholder="Ex: 14" '+etInputStyle()+' value="'+(ev.temp_min!=null?ev.temp_min:'')+'" >');
   h += '</div>';
   // Day-specific section (venue / city / times) — filled by _switchEtDay
   h += '<div id="et-md-day-info" style="margin-top:4px;"></div>';
@@ -15910,7 +15917,19 @@ function _etMenuLabel() {
   if (btn && tab) btn.innerHTML = '<b>\u2630</b>' + tab.firstChild.textContent.trim() + '<span>Separadores</span>';
 }
 
+// Empty fields are drawn lighter than filled ones
+function _etMarkEmpty(overlay) {
+  overlay.querySelectorAll('#et-panels-container input, #et-panels-container select').forEach(function(c){
+    c.classList.toggle('et-empty', !c.value);
+  });
+}
+
 function _etSetupMenu(overlay) {
+  var mark = function(){ _etMarkEmpty(overlay); };
+  ['input','change','blur'].forEach(function(type){ overlay.addEventListener(type, mark, true); });
+  new MutationObserver(mark).observe(overlay, { childList: true, subtree: true });
+  setTimeout(mark, 0);
+  setTimeout(mark, 600);
   var bar = overlay.querySelector('#et-tab-bar');
   if (!bar) return;
   if (overlay.querySelector('#et-day-strip')) overlay.classList.add('et-has-days');
@@ -16330,7 +16349,7 @@ function openEventTemplate(eventId) {
     + '<div onclick="closeEventTemplate()" style="cursor:pointer;font-size:20px;color:var(--text);padding:2px 6px;">←</div>'
     + '<div style="width:8px;height:8px;border-radius:50%;background:'+color+';flex-shrink:0;"></div>'
     + '<div style="font-family:var(--font-body);font-weight:700;font-size:14px;letter-spacing:0.8px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+artist.name.toUpperCase()+'</div>'
-    + '<button onclick="viewEventAsUser(\''+eventId+'\')" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.5px;flex-shrink:0;">👁 VER</button>'
+    + '<button onclick="viewEventAsUser(\''+eventId+'\')" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.5px;flex-shrink:0;">VER</button>'
     + '<button onclick="saveEventTemplate(\''+eventId+'\')" style="background:'+color+';color:#fff;border:none;border-radius:10px;padding:8px 16px;font-family:var(--font-display);font-size:14px;letter-spacing:1px;cursor:pointer;flex-shrink:0;">GUARDAR</button>'
     + '</div>'
 
@@ -16381,8 +16400,8 @@ function openEventTemplate(eventId) {
     + '</div>'
     + etField('MORADA DO RECINTO', '<input id="et-venue-address" type="text" placeholder="Ex: Rua do Jardim nº1, 3320-000 Pampilhosa da Serra" '+etInputStyle()+' value="'+(ev.venue_address||'')+'" onblur="autoSaveHotelExtField(\'venue_address\',this.value)">')
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">'
-    + etField('🌡 TEMP. MÁX °C', '<input id="et-temp-max" type="number" step="1" placeholder="Ex: 24" '+etInputStyle()+' value="'+(ev.temp_max!=null?ev.temp_max:'')+'">')
-    + etField('🌡 TEMP. MÍN °C', '<input id="et-temp-min" type="number" step="1" placeholder="Ex: 14" '+etInputStyle()+' value="'+(ev.temp_min!=null?ev.temp_min:'')+'">')
+    + etField('TEMP. MÁX °C', '<input id="et-temp-max" type="number" step="1" placeholder="Ex: 24" '+etInputStyle()+' value="'+(ev.temp_max!=null?ev.temp_max:'')+'">')
+    + etField('TEMP. MÍN °C', '<input id="et-temp-min" type="number" step="1" placeholder="Ex: 14" '+etInputStyle()+' value="'+(ev.temp_min!=null?ev.temp_min:'')+'">')
     + '</div>'
     + '</div>'
 
@@ -16727,7 +16746,7 @@ function buildEtTransportPanel(type, eventId) {
       var prof = allProfiles.find(function(pr){ return (pr.name||'').toLowerCase() === (p.name||'').toLowerCase(); });
       var sub = [];
       if (p.role) sub.push(p.role);
-      if (p.phone) sub.push('📞 '+p.phone);
+      if (p.phone) sub.push(''+p.phone);
       if (prof && prof.home_city) sub.push('📍 '+prof.home_city);
       if (vType === 'car5' && prof && prof.vehicle_plate) sub.push('🚗 '+prof.vehicle_plate+(prof.vehicle_model?' '+prof.vehicle_model:''));
       h += '<label style="display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--surface2);border-radius:9px;cursor:pointer;">';
