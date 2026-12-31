@@ -406,7 +406,7 @@ DE BANDA</div>
     window.nextStep = async function() {
       hideError();
       if (currentStep === 0) {
-        if (!accountType) { showError('Escolhe uma opção para continuar.'); return; }
+        if (!accountType) return;
         if (accountType === 'band') { goToStep(4); return; }
         if (accountType === 'guest') {
           if (PREVIEW) { goToStep(3); return; }
