@@ -284,7 +284,7 @@ DE BANDA</div>
   <!-- Action buttons (outside scrollable area) -->
   <div class="ob-action">
     <div class="auth-error" id="ob-error" style="margin-bottom:4px;"></div>
-    <button class="btn btn-primary" id="ob-next-btn" onclick="nextStep()" data-i18n="ob.btn.continue">Continuar</button>
+    <button class="btn btn-primary" id="ob-next-btn" onclick="nextStep()" style="opacity:0.4;" data-i18n="ob.btn.continue">Continuar</button>
     <button class="btn btn-ghost" id="ob-skip-btn" onclick="skipBand()" style="display:none;" data-i18n="ob.btn.skip">Fazer isso mais tarde</button>
     <button class="btn btn-ghost" id="ob-back-btn" onclick="prevStep()" style="display:none;">← Voltar</button>
   </div>
@@ -368,10 +368,17 @@ DE BANDA</div>
       document.getElementById('type-independent').classList.toggle('active', type === 'independent');
       document.getElementById('type-band').classList.toggle('active', type === 'band');
       document.getElementById('type-guest').classList.toggle('active', type === 'guest');
+      dimNext();
     };
 
     /* ── Steps ── */
+    // Continue stays faded on the first step until an account type is picked
+    function dimNext() {
+      document.getElementById('ob-next-btn').style.opacity = (currentStep === 0 && !accountType) ? '0.4' : '';
+    }
+
     function updateDots() {
+      dimNext();
       const dotStep = currentStep === 4 ? 1 : currentStep;
       [0,1,2].forEach(i => {
         const d = document.getElementById('dot-' + i);
