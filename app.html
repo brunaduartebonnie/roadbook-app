@@ -15628,9 +15628,9 @@ function openNewEventModal(preselectedArtistId) {
     + '<div style="font-family:var(--font-display);font-size:38px;line-height:0.92;letter-spacing:1px;margin-bottom:14px;">NOVA<br><span style="color:var(--coral);">DATA.</span></div>'
     + '<div style="display:flex;flex-direction:column;gap:12px;">'
 
-    + '<div>' + lbl('BANDA') + bandField + '</div>'
+    + '<div>' + lbl('ARTISTA / BANDA') + bandField + '</div>'
 
-    + '<div>' + lbl('DIA', '<button type="button" id="ne-end-toggle" onclick="_neToggleEnd()" style="'+linkS+'">+ DATA FIM</button>')
+    + '<div>' + lbl('DATA', '<button type="button" id="ne-end-toggle" onclick="_neToggleEnd()" style="'+linkS+'">+ DATA FIM</button>')
     + '<div style="display:flex;gap:8px;">'
     + '<input id="ne-date" type="date" onchange="_neUpdateLabels()" style="'+inputS+'">'
     + '<input id="ne-end-date" type="date" onchange="_neUpdateLabels()" style="'+inputS+'display:none;">'
@@ -15743,7 +15743,7 @@ async function saveNewEvent() {
   if (endDate && date && endDate < date) { showToast('A data de fim não pode ser antes da data de início'); return; }
   if (endDate === date) endDate = null; // same day = not multi-day
 
-  if (!artistId) { showToast('Escolhe uma banda'); return; }
+  if (!artistId) { showToast('Escolhe um artista ou banda'); return; }
   // date is optional — can be added later in event detail
 
   var address  = ((document.getElementById('ne-address') || {}).value || '').trim();
