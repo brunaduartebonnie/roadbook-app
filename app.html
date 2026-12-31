@@ -15638,7 +15638,7 @@ function openNewEventModal(preselectedArtistId) {
     + '<div id="ne-multiday-hint" style="display:none;font-size:12px;color:var(--blue);margin-top:6px;">Vários dias: podes definir um local diferente para cada dia dentro da data.</div>'
     + '</div>'
 
-    + '<div>' + lbl('LOCAL', '<button type="button" onclick="openLocationPicker(\'ne-venue\')" style="'+linkS+'">PROCURAR</button>')
+    + '<div>' + lbl('RECINTO / LOCAL', '<button type="button" onclick="openLocationPicker(\'ne-venue\')" style="'+linkS+'">PROCURAR</button>')
     + '<input id="ne-venue" type="text" placeholder="Ex: Coliseu" oninput="_neVenueTyped()" style="'+inputS+'">'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">'
     + '<input id="ne-city" type="text" placeholder="Cidade" style="'+inputS+'">'
@@ -15648,7 +15648,7 @@ function openNewEventModal(preselectedArtistId) {
     + '<div id="ne-address-label" style="display:none;font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4;"></div>'
     + '</div>'
 
-    + '<div>' + lbl('NOME')
+    + '<div>' + lbl('NOME / EVENTO')
     + '<input id="ne-title" type="text" placeholder="Igual ao local" oninput="this.dataset.touched=this.value?\'1\':\'\'" style="'+inputS+'">'
     + '</div>'
 
