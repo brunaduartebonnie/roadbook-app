@@ -89,7 +89,7 @@ const TRANSLATIONS = {
     'band.modal.invite':     'CONVIDAR\nMEMBRO',
     'band.form.email':       'Email',
     'band.form.role':        'Função na equipa',
-    'band.invite.success':   '✉️ Email enviado! O link abaixo serve de backup caso o email não chegue.',
+    'band.invite.success':   'Email enviado! O link abaixo serve de backup caso o email não chegue.',
     'band.invite.copy':      'Toca no link para copiar',
     'band.btn.invite':       'Enviar convite',
     'band.invite.strip.title': 'Convidar membro',
@@ -124,7 +124,7 @@ const TRANSLATIONS = {
     'ev.label.fee':         'Fee',
     'ev.label.status':      'Estado',
     'ev.label.age':         'Restrição',
-    'ev.btn.edit.info':     '✏️ Editar informações',
+    'ev.btn.edit.info':     'Editar informações',
     'ev.btn.save.schedule': 'Guardar horários',
     'ev.notes.placeholder': 'Notas sobre este evento — rider, instruções, contactos, tudo o que precisas...',
     'ev.notes.saved':       'Guardado',
@@ -304,7 +304,7 @@ const TRANSLATIONS = {
 
     /* Billing */
     'bill.topbar':       'Plano & Faturação',
-    'bill.success':      '🎉 Subscrição ativa! O teu plano Pro está ativo. Bem-vindo ao RoadBook Pro.',
+    'bill.success':      'Subscrição ativa! O teu plano Pro está ativo. Bem-vindo ao RoadBook Pro.',
     'bill.plan.label':   'Plano atual',
     'bill.chip.active':  'Ativo',
     'bill.chip.renews':  'Renova a',
@@ -430,7 +430,7 @@ const TRANSLATIONS = {
     'band.modal.invite':     'INVITE\nMEMBER',
     'band.form.email':       'Email',
     'band.form.role':        'Role',
-    'band.invite.success':   '✉️ Email sent! The link below is a backup in case the email doesn\'t arrive.',
+    'band.invite.success':   'Email sent! The link below is a backup in case the email doesn\'t arrive.',
     'band.invite.copy':      'Tap to copy link',
     'band.btn.invite':       'Send invite',
     'band.invite.strip.title': 'Invite member',
@@ -465,7 +465,7 @@ const TRANSLATIONS = {
     'ev.label.fee':         'Fee',
     'ev.label.status':      'Status',
     'ev.label.age':         'Age restriction',
-    'ev.btn.edit.info':     '✏️ Edit info',
+    'ev.btn.edit.info':     'Edit info',
     'ev.btn.save.schedule': 'Save schedule',
     'ev.notes.placeholder': 'Notes about this event — rider, instructions, contacts, everything you need...',
     'ev.notes.saved':       'Saved',
@@ -645,7 +645,7 @@ const TRANSLATIONS = {
 
     /* Billing */
     'bill.topbar':       'Plan & Billing',
-    'bill.success':      '🎉 Subscription active! Your Pro plan is live. Welcome to RoadBook Pro.',
+    'bill.success':      'Subscription active! Your Pro plan is live. Welcome to RoadBook Pro.',
     'bill.plan.label':   'Current plan',
     'bill.chip.active':  'Active',
     'bill.chip.renews':  'Renews on',

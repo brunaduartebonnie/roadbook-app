@@ -319,9 +319,9 @@
             <div>
               <label class="field-label">Prioridade</label>
               <select class="field-input" id="bug-priority">
-                <option value="high">🔴 Alta</option>
-                <option value="medium" selected>🟡 Média</option>
-                <option value="low">🟢 Baixa</option>
+                <option value="high">Alta</option>
+                <option value="medium" selected>Média</option>
+                <option value="low">Baixa</option>
               </select>
             </div>
             <div style="display:flex;align-items:flex-end;">
@@ -642,9 +642,9 @@
           </div>
           ${b.description && b.description !== b.title ? `<div class="bug-desc">${esc(b.description)}</div>` : ''}
           <div class="bug-meta">
-            <span>📅 ${date}</span>
-            ${b.screen ? `<span>📍 ${esc(b.screen)}</span>` : ''}
-            ${b.user_name ? `<span>👤 ${esc(b.user_name)}</span>` : ''}
+            <span>${date}</span>
+            ${b.screen ? `<span>${esc(b.screen)}</span>` : ''}
+            ${b.user_name ? `<span>${esc(b.user_name)}</span>` : ''}
             ${b.user_email ? `<span style="color:var(--muted2)">${esc(b.user_email)}</span>` : ''}
             ${resolved ? '<span style="color:var(--green)">✓ Resolvido</span>' : ''}
           </div>
