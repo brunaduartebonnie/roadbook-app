@@ -1272,6 +1272,13 @@ body.pre-login .bottomnav { display: none !important; }
 
 #et-day-strip, #et-day-strip * { text-transform: uppercase; letter-spacing: 1.4px; }
 #day-strip, #day-strip * { text-transform: uppercase; }
+/* backoffice date list on phones: buttons go under the event name */
+@media (max-width: 560px) {
+  .bo-row { flex-wrap: wrap; column-gap: 8px; }
+  .bo-row .bo-row-info { flex: 1 1 100% !important; padding-bottom: 10px !important; }
+  .bo-row .bo-row-btn { border-left: none !important; padding: 0 0 13px 0 !important; }
+  .bo-row .bo-row-info + .bo-row-btn { padding-left: 68px !important; }
+}
 
 /* kept exactly as typed: notes, emails, links and passwords */
 #event-template-modal #et-panels-container :is(textarea, input[type="email"], input[type="url"], input[type="password"], #et-hotel-wifi-name, #et-hotel-wifi-password) { text-transform: none !important; letter-spacing: 0 !important; }
@@ -15624,9 +15631,9 @@ function openBoBandDates(artistId) {
 function renderBoEventRow(ev, color, MONTHS_PT, STATUS_LABELS, currentTour) {
   var statusColor = ev.status==='cancelled'?'#e05c5c':ev.status==='tbc'?'#f59e0b':ev.status==='travel'?'#a855f7':ev.status==='day_off'?'#6b7280':'#3dba6e';
   var h = '';
-  h += '<div style="display:flex;align-items:center;border-bottom:1px solid var(--border);">';
+  h += '<div class="bo-row" style="display:flex;align-items:center;border-bottom:1px solid var(--border);">';
   // Left clickable area → event template (backoffice edit)
-  h += '<div onclick="openEventTemplate(\''+ev.id+'\')" style="display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;flex:1;min-width:0;">';
+  h += '<div onclick="openEventTemplate(\''+ev.id+'\')" class="bo-row-info" style="display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;flex:1;min-width:0;">';
   h += '<div style="width:42px;height:42px;border-radius:10px;background:'+color+'1a;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">';
   if (ev.date) {
     var d = new Date(ev.date+'T12:00:00');
@@ -15651,13 +15658,13 @@ function renderBoEventRow(ev, color, MONTHS_PT, STATUS_LABELS, currentTour) {
   h += '</div>';
   h += '</div>';
   // VER USUÁRIO button — same pill style as EDITAR, artist color
-  h += '<div style="display:flex;align-items:center;border-left:1px solid var(--border);padding:0 14px;flex-shrink:0;">';
+  h += '<div class="bo-row-btn" style="display:flex;align-items:center;border-left:1px solid var(--border);padding:0 14px;flex-shrink:0;">';
   h += '<div onclick="viewEventAsUser(\''+ev.id+'\')" style="display:flex;align-items:center;gap:7px;background:transparent;color:'+color+';border:1.5px solid '+color+'66;border-radius:10px;padding:7px 12px;cursor:pointer;font-size:11px;font-weight:800;letter-spacing:1px;font-family:var(--font-body);white-space:nowrap;" title="Ver como utilizador">';
   h += 'VER USUÁRIO';
   h += '</div>';
   h += '</div>';
   // EDITAR button
-  h += '<div style="display:flex;align-items:center;border-left:1px solid var(--border);padding:0 14px;flex-shrink:0;">';
+  h += '<div class="bo-row-btn" style="display:flex;align-items:center;border-left:1px solid var(--border);padding:0 14px;flex-shrink:0;">';
   h += '<div onclick="openEventTemplate(\''+ev.id+'\')" style="display:flex;align-items:center;gap:7px;background:transparent;color:var(--blue);border:1.5px solid rgba(34,89,224,0.4);border-radius:10px;padding:7px 12px;cursor:pointer;font-size:11px;font-weight:800;letter-spacing:1px;font-family:var(--font-body);white-space:nowrap;" title="Editar">';
   h += '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
   h += 'EDITAR';
