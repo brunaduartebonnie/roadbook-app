@@ -1263,6 +1263,13 @@ body.pre-login .bottomnav { display: none !important; }
 #et-comitiva-section input[type="date"] { min-width: 178px; }
 #et-comitiva-section span[style*="font-weight:400"] { letter-spacing: 1.2px !important; }
 
+/* same breathing room between one field's line and the next label */
+#event-template-modal #et-panels-container .et-field { margin-bottom: 22px !important; }
+#event-template-modal #et-panels-container [style*="grid-template-columns"]:has(> .et-field) { margin-bottom: 0 !important; column-gap: 18px !important; }
+#et-info-complete-row { margin-bottom: 22px !important; }
+#event-template-modal #et-panels-container input[style*="margin-bottom:12px"],
+#event-template-modal #et-panels-container div[style*="display:flex"][style*="margin-bottom:12px"]:has(> input) { margin-bottom: 22px !important; }
+
 /* kept exactly as typed: notes, emails, links and passwords */
 #event-template-modal #et-panels-container :is(textarea, input[type="email"], input[type="url"], input[type="password"], #et-hotel-wifi-name, #et-hotel-wifi-password) { text-transform: none !important; letter-spacing: 0 !important; }
 #event-template-modal #et-panels-container :is(textarea, input[type="email"], input[type="url"], input[type="password"], #et-hotel-wifi-name, #et-hotel-wifi-password)::placeholder { text-transform: none; letter-spacing: 0; }
@@ -1292,7 +1299,8 @@ body.pre-login .bottomnav { display: none !important; }
   #event-template-modal button[onclick^="viewEventAsUser"] { padding: 8px 11px !important; }
   #event-template-modal button[onclick^="saveEventTemplate"] { padding: 8px 14px !important; }
   #event-template-modal #et-panels-container { letter-spacing: 1px; }
-  #event-template-modal #et-panels-container :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]), select) { font-size: 16px !important; letter-spacing: 1px !important; }
+  #event-template-modal #et-panels-container :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]), select) { font-size: 16px !important; letter-spacing: .4px !important; }
+  #event-template-modal #et-panels-container [style*="grid-template-columns"]:has(> .et-field) { column-gap: 14px !important; }
   #event-template-modal #et-panels-container #et-title { font-size: 34px !important; }
   #et-comitiva-section div[style*="grid-template-columns:auto 1fr auto"] { grid-template-columns: 110px minmax(0,1fr) !important; }
   #et-comitiva-section div[style*="grid-template-columns:auto 1fr auto"] input[type="date"] { grid-column: 1 / -1; width: 100% !important; min-width: 0; }
@@ -15917,8 +15925,13 @@ function _etMenuLabel() {
   if (btn && tab) btn.innerHTML = '<b>\u2630</b>' + tab.firstChild.textContent.trim() + '<span>Separadores</span>';
 }
 
-// Empty fields are drawn lighter than filled ones
+// Empty fields are drawn lighter than filled ones, and each "label + field" block gets the same spacing
 function _etMarkEmpty(overlay) {
+  overlay.querySelectorAll('#et-panels-container [style*="letter-spacing"]').forEach(function(label){
+    var block = label.parentElement;
+    if (label !== block.firstElementChild || label.tagName === 'BUTTON' || block.classList.contains('et-panel')) return;
+    if (block.querySelector('input:not([type="checkbox"]):not([type="hidden"]), select, textarea')) block.classList.add('et-field');
+  });
   overlay.querySelectorAll('#et-panels-container input, #et-panels-container select').forEach(function(c){
     c.classList.toggle('et-empty', !c.value);
   });
